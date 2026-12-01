@@ -33,9 +33,14 @@ Para a explicação da arquitetura, dos fluxos completos e dos limites operacion
 * Registro e avaliação de oportunidades, com envio para aprovação, decisão e justificativa de reprovação.
 * Cadastro de instrumentos, controle e prorrogação de vigência, histórico de eventos e alertas de vencimento na interface e no log agendado do backend.
 * Os endpoints de cadastro/alteração/inativação de parceiros e cadastro de instrumentos recebem a matrícula no cabeçalho `X-Responsavel-Matricula`; avaliações e decisões de oportunidades recebem a matrícula no corpo da requisição.
-* Os fluxos que coletam matrícula registram o valor informado pelo operador. Como não há autenticação configurada, a matrícula não comprova identidade e as decisões de aprovação ainda não têm controle de autorização por perfil.
+* O backend valida tokens JWT do Keycloak e aplica perfis nas operações protegidas. A matrícula coletada em alguns fluxos é declarada pelo operador e não substitui a identidade autenticada.
 * Documentos podem ser anexados a parcerias formalizadas, baixados e versionados; o sistema registra o histórico de solicitações de assinatura.
 * Parcerias formalizadas vinculam um parceiro a um instrumento jurídico; projetos e planos de trabalho são vinculados a essas parcerias e projetos.
+* Atividades e evidências podem ser registradas por projeto/entrega; indicadores, medições e metas são consultados e apurados no sistema.
+* O painel executivo consolida parcerias, despesas, benefícios e indicadores. Comitês, reuniões, deliberações, pendências, riscos e ações de mitigação possuem telas e APIs próprias.
+* Lançamentos financeiros, orçamento e prestação de contas são associados a uma parceria; o saldo é calculado como orçado menos despesas executadas.
+
+Para regras, premissas do MVP, rotas e limitações dos módulos US015–US029, consulte [Documentação de arquitetura e funcionamento](./docs/ARQUITETURA-E-FUNCIONAMENTO.md).
 
 ### Documentos, assinatura e projetos (US010–US014)
 

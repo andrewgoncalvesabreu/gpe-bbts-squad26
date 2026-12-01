@@ -11,12 +11,28 @@ import InstrumentosPage from '../pages/instrumentos/InstrumentosPage'
 import DocumentosPage from '../pages/documentos/DocumentosPage'
 import ProjetosPage from '../pages/projetos/ProjetosPage'
 import AuditoriaPage from '../pages/auditoria/AuditoriaPage'
+import DashboardPage from '../pages/dashboard/DashboardPage'
+import ComitesPage from '../pages/comites/ComitesPage'
+import GestaoParceriasPage from '../pages/gestao-parcerias/GestaoParceriasPage'
+import AtividadesProjetoPage from '../pages/atividades/AtividadesProjetoPage'
+import EvidenciasEntregaPage from '../pages/evidencias/EvidenciasEntregaPage'
+import IndicadoresPage from '../pages/indicadores/IndicadoresPage'
+import MedicoesIndicadorPage from '../pages/medicoes/MedicoesIndicadorPage'
+import MetasIndicadorPage from '../pages/metas/MetasIndicadorPage'
 
 export function AppRoutes() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<Navigate to="/parceiros" replace />} />
+        <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="comites" element={<ComitesPage />} />
+        <Route path="gestao-parcerias" element={<GestaoParceriasPage />} />
+        <Route path="atividades" element={<AtividadesProjetoPage />} />
+        <Route path="evidencias" element={<EvidenciasEntregaPage />} />
+        <Route path="indicadores" element={<IndicadoresPage />} />
+        <Route path="medicoes" element={<MedicoesIndicadorPage />} />
+        <Route path="metas" element={<MetasIndicadorPage />} />
 
         {/* Módulo Parceiros */}
         <Route path="parceiros" element={<ParceirosListPage />} />

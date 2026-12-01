@@ -94,7 +94,7 @@ Uma oportunidade é associada a um parceiro existente e reúne título, origem, 
 
 O fluxo usa estados como `TRIAGEM`, `EM_AVALIACAO`, `EM_APROVACAO` e `CANCELADA`. O registro de avaliação contém alinhamento estratégico, potencial de inovação, retorno financeiro, impacto institucional e viabilidade técnica, além de parecer e matrícula do avaliador. A primeira avaliação move a oportunidade de triagem para avaliação; o envio à aprovação exige ao menos uma avaliação. Aprovação e reprovação registram a decisão no histórico, e a reprovação recebe justificativa.
 
-O código não implementa autorização de aprovador: a matrícula recebida na requisição não comprova que a pessoa possui o perfil necessário.
+As operações de aprovação e reprovação exigem os perfis `ADMIN`, `GESTOR_PARCEIRAS` ou `APROVADOR`, com base no JWT. A matrícula recebida no corpo continua sendo informação declarada e não comprova a identidade do operador.
 
 ### 4.4 Instrumentos, vigência e alertas (US007–US009)
 
@@ -116,16 +116,42 @@ Uma parceria formalizada liga um parceiro a um instrumento jurídico desse mesmo
 
 O projeto exige uma parceria existente e contém nome, descrição e status. A operação de exclusão marca o projeto como `CANCELADO`, preservando o registro. Um projeto pode ter um plano de trabalho com objetivos, intervalo do cronograma, responsáveis, entregas e marcos. O serviço rejeita cronograma invertido e datas de entregas ou marcos fora do intervalo. Os itens do plano são persistidos em entidades relacionadas ao plano.
 
+### 4.7 Atividades, evidências, indicadores e metas (US015–US019)
+
+Atividades são cadastradas e consultadas por projeto, com título, descrição, responsável, data e status; a API rejeita período invertido. Evidências ficam vinculadas a entregas do plano. Upload e download usam o serviço de armazenamento existente, com limite de 20 MB e validação de PDF, DOCX, XLSX, PNG ou JPG/JPEG; a API expõe metadados, não o caminho interno.
+
+Indicadores devem estar associados a uma parceria ou projeto. A apuração usa registros numéricos de medição com as operações permitidas `SOMA`, `MÉDIA` ou `CONTAGEM`; o valor é recalculado ao criar, atualizar ou excluir uma medição. Esta é a regra MVP porque os requisitos não especificam fontes de dados ou fórmulas adicionais. Metas têm valor-alvo e período, e apresentam atingimento com base no valor apurado do indicador.
+
+Como o requisito não define a direção de sucesso de cada indicador, a apresentação MVP considera a meta atingida quando o valor atual é maior ou igual ao valor-alvo. Valores-alvo precisam ser positivos para permitir o cálculo percentual.
+
+### 4.8 Painel executivo (US020)
+
+O painel agrega número e status das parcerias, despesas registradas, benefícios esperados de oportunidades e indicadores vinculados a parcerias/projetos. A consulta aceita filtros opcionais por parceiro, intervalo de datas e área demandante. Os resultados são calculados a partir dos dados persistidos no momento da consulta.
+
+### 4.9 Governança (US021–US023)
+
+Comitês são associados a parcerias e possuem participantes. Reuniões registram data, participantes do comitê, pauta, ata e deliberações. Pendências ficam associadas a uma reunião e possuem responsável, prazo e status (`ABERTA`, `EM_ANDAMENTO` ou `CONCLUIDA`). Exclusões que removeriam registros dependentes são bloqueadas para preservar o histórico.
+
+### 4.10 Riscos e financeiro (US024–US029)
+
+Riscos são vinculados a parcerias e recebem probabilidade e impacto de 1 a 5. A criticidade é calculada pelo produto: 1–4 baixa, 5–9 moderada, 10–16 alta e 17–25 crítica. Ações de mitigação registram descrição, responsável, prazo e status.
+
+Lançamentos financeiros de receita ou despesa são associados à parceria. O executado soma despesas; receitas são apresentadas separadamente. O saldo é `valor orçado - despesas executadas` e pode ser negativo. A prestação de contas consolida orçamento e lançamentos da parceria selecionada.
+
 ## 5. Persistência e evolução do schema
 
-As migrações em `gpe-backend/src/main/resources/db/migration/` são executadas em ordem pelo Flyway. O conjunto atual vai de V1 a V12:
+As migrações em `gpe-backend/src/main/resources/db/migration/` são executadas em ordem pelo Flyway. O conjunto atual vai de V1 a V16:
 
 - V1–V7 criam e ampliam dados de parceiros, oportunidades, avaliações, workflow, instrumentos e vigência.
-- V8 acrescenta os dados de responsável ao histórico.
-- V9 cria documentos, versões e eventos de assinatura.
+- V8–V9 criam documentos, versões, eventos de assinatura e dados do responsável pelo histórico.
 - V10 cria parcerias, projetos e planos de trabalho, incluindo objetivos, entregas e marcos.
 - V11 associa documentos a parcerias formalizadas e registra versões e eventos de assinatura.
 - V12 normaliza o esquema documental legado para os nomes e vínculos usados atualmente pela aplicação.
+- V13 cria a trilha de auditoria.
+- V14 cria atividades, evidências de entregas, indicadores, medições e metas.
+- V15 cria comitês, participantes, reuniões e pendências.
+- V16 cria riscos, ações de mitigação, orçamentos e lançamentos financeiros por parceria.
+- V17 exige descrição e data nas atividades e valor-alvo positivo nas metas, preservando registros anteriores por preenchimento dos campos ausentes.
 
 Flyway é a fonte de evolução do schema; Hibernate apenas valida se o mapeamento e o schema estão compatíveis. Não renomeie nem edite uma migração que já foi aplicada em ambientes compartilhados: crie uma nova versão.
 
@@ -148,6 +174,13 @@ Todas as rotas abaixo são relativas ao prefixo `/api/v1`.
 | Parcerias | `GET /parcerias` (aceita filtro `parceiroId`), `POST /parcerias`. |
 | Projetos | `GET /projetos` (aceita filtro `parceriaId`), `GET /projetos/{id}`, `POST /projetos`, `PUT /projetos/{id}`, `DELETE /projetos/{id}` (cancelamento). |
 | Plano de trabalho | `GET/POST/PUT/DELETE /projetos/{projetoId}/plano-trabalho`. |
+| Atividades | `GET/POST /projetos/{projetoId}/atividades`, `PUT/DELETE /projetos/{projetoId}/atividades/{id}`. |
+| Evidências | `GET/POST /entregas/{entregaId}/evidencias`, `GET /evidencias/{id}/download`, `DELETE /evidencias/{id}`. O upload recebe multipart `arquivo`. |
+| Indicadores | `GET/POST /indicadores`, `PUT/DELETE /indicadores/{id}`; aceita filtro por `parceriaId` ou `projetoId`. |
+| Medições e metas | CRUD em `/indicadores/{indicadorId}/medicoes` e `/indicadores/{indicadorId}/metas`. |
+| Dashboard | `GET /dashboard/resumo` (filtros opcionais `parceiroId`, `inicio`, `fim`, `areaDemandante`). |
+| Comitês e governança | `/comites` e subrotas de participantes, reuniões e pendências; ver `ComiteController` para as operações disponíveis. |
+| Riscos e financeiro | `/parcerias/{parceriaId}/riscos`, ações de mitigação, `/lancamentos`, `/orcamento` e `/prestacao-contas`. |
 
 Erros de validação, regras de negócio, recurso inexistente, arquivo e integração são convertidos em respostas HTTP centralizadas pelo `GlobalExceptionHandler`. Em linhas gerais, as respostas distinguem `400` (dados/arquivo inválidos), `404` (recurso ausente), `409` (conflito de negócio/dados), `500` (armazenamento) e `502` (integração de assinatura).
 
