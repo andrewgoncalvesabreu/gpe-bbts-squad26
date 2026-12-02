@@ -20,18 +20,21 @@ public class GestaoParceriaService {
     private final AcaoMitigacaoRepository acaoRepository;
     private final OrcamentoParceriaRepository orcamentoRepository;
     private final LancamentoFinanceiroParceriaRepository lancamentoRepository;
+    private final AuditoriaService auditoriaService;
 
     public GestaoParceriaService(
             ParceriaRepository parceriaRepository,
             RiscoParceriaRepository riscoRepository,
             AcaoMitigacaoRepository acaoRepository,
             OrcamentoParceriaRepository orcamentoRepository,
-            LancamentoFinanceiroParceriaRepository lancamentoRepository) {
+            LancamentoFinanceiroParceriaRepository lancamentoRepository,
+            AuditoriaService auditoriaService) {
         this.parceriaRepository = parceriaRepository;
         this.riscoRepository = riscoRepository;
         this.acaoRepository = acaoRepository;
         this.orcamentoRepository = orcamentoRepository;
         this.lancamentoRepository = lancamentoRepository;
+        this.auditoriaService = auditoriaService;
     }
 
     @Transactional(readOnly = true)
@@ -46,19 +49,25 @@ public class GestaoParceriaService {
         RiscoParceria risco = new RiscoParceria();
         risco.setParceria(buscarParceria(parceriaId));
         aplicar(risco, request);
-        return toDTO(riscoRepository.save(risco));
+        RiscoParceria salvo = riscoRepository.save(risco);
+        auditoriaService.registrar("CREATE", "RiscoParceria", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
     public RiscoParceriaDTO atualizarRisco(UUID parceriaId, UUID riscoId, RiscoParceriaRequestDTO request) {
         RiscoParceria risco = buscarRisco(parceriaId, riscoId);
         aplicar(risco, request);
-        return toDTO(riscoRepository.save(risco));
+        RiscoParceria salvo = riscoRepository.save(risco);
+        auditoriaService.registrar("UPDATE", "RiscoParceria", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
     public void excluirRisco(UUID parceriaId, UUID riscoId) {
-        riscoRepository.delete(buscarRisco(parceriaId, riscoId));
+        RiscoParceria risco = buscarRisco(parceriaId, riscoId);
+        riscoRepository.delete(risco);
+        auditoriaService.registrar("DELETE", "RiscoParceria", riscoId, risco, null, null);
     }
 
     @Transactional
@@ -66,7 +75,9 @@ public class GestaoParceriaService {
         AcaoMitigacao acao = new AcaoMitigacao();
         acao.setRisco(buscarRisco(parceriaId, riscoId));
         aplicar(acao, request);
-        return toDTO(acaoRepository.save(acao));
+        AcaoMitigacao salvo = acaoRepository.save(acao);
+        auditoriaService.registrar("CREATE", "AcaoMitigacao", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -76,14 +87,18 @@ public class GestaoParceriaService {
         AcaoMitigacao acao = acaoRepository.findByIdAndRiscoId(acaoId, riscoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Ação de mitigação não encontrada: " + acaoId));
         aplicar(acao, request);
-        return toDTO(acaoRepository.save(acao));
+        AcaoMitigacao salvo = acaoRepository.save(acao);
+        auditoriaService.registrar("UPDATE", "AcaoMitigacao", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
     public void excluirAcao(UUID parceriaId, UUID riscoId, UUID acaoId) {
         buscarRisco(parceriaId, riscoId);
-        acaoRepository.delete(acaoRepository.findByIdAndRiscoId(acaoId, riscoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Ação de mitigação não encontrada: " + acaoId)));
+        AcaoMitigacao acao = acaoRepository.findByIdAndRiscoId(acaoId, riscoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Ação de mitigação não encontrada: " + acaoId));
+        acaoRepository.delete(acao);
+        auditoriaService.registrar("DELETE", "AcaoMitigacao", acaoId, acao, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -98,7 +113,9 @@ public class GestaoParceriaService {
         LancamentoFinanceiroParceria lancamento = new LancamentoFinanceiroParceria();
         lancamento.setParceria(buscarParceria(parceriaId));
         aplicar(lancamento, request);
-        return toDTO(lancamentoRepository.save(lancamento));
+        LancamentoFinanceiroParceria salvo = lancamentoRepository.save(lancamento);
+        auditoriaService.registrar("CREATE", "LancamentoFinanceiroParceria", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -106,12 +123,16 @@ public class GestaoParceriaService {
             UUID parceriaId, UUID lancamentoId, LancamentoFinanceiroRequestDTO request) {
         LancamentoFinanceiroParceria lancamento = buscarLancamento(parceriaId, lancamentoId);
         aplicar(lancamento, request);
-        return toDTO(lancamentoRepository.save(lancamento));
+        LancamentoFinanceiroParceria salvo = lancamentoRepository.save(lancamento);
+        auditoriaService.registrar("UPDATE", "LancamentoFinanceiroParceria", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
     public void excluirLancamento(UUID parceriaId, UUID lancamentoId) {
-        lancamentoRepository.delete(buscarLancamento(parceriaId, lancamentoId));
+        LancamentoFinanceiroParceria lancamento = buscarLancamento(parceriaId, lancamentoId);
+        lancamentoRepository.delete(lancamento);
+        auditoriaService.registrar("DELETE", "LancamentoFinanceiroParceria", lancamentoId, lancamento, null, null);
     }
 
     @Transactional
@@ -120,7 +141,9 @@ public class GestaoParceriaService {
         OrcamentoParceria orcamento = orcamentoRepository.findByParceriaId(parceriaId)
                 .orElseGet(() -> OrcamentoParceria.builder().parceria(parceria).build());
         orcamento.setValorOrcado(request.valorOrcado());
-        return toOrcamentoDTO(orcamentoRepository.save(orcamento), parceriaId);
+        OrcamentoParceria salvo = orcamentoRepository.save(orcamento);
+        auditoriaService.registrar("UPDATE", "OrcamentoParceria", salvo.getId(), null, salvo, null);
+        return toOrcamentoDTO(salvo, parceriaId);
     }
 
     @Transactional(readOnly = true)

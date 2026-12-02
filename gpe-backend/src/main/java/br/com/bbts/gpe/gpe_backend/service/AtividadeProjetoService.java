@@ -18,10 +18,12 @@ import java.util.UUID;
 public class AtividadeProjetoService {
     private final AtividadeProjetoRepository atividadeRepository;
     private final ProjetoRepository projetoRepository;
+    private final AuditoriaService auditoriaService;
 
-    public AtividadeProjetoService(AtividadeProjetoRepository atividadeRepository, ProjetoRepository projetoRepository) {
+    public AtividadeProjetoService(AtividadeProjetoRepository atividadeRepository, ProjetoRepository projetoRepository, AuditoriaService auditoriaService) {
         this.atividadeRepository = atividadeRepository;
         this.projetoRepository = projetoRepository;
+        this.auditoriaService = auditoriaService;
     }
 
     @Transactional(readOnly = true)
@@ -33,7 +35,7 @@ public class AtividadeProjetoService {
     @Transactional
     public AtividadeProjetoDTO criar(UUID projetoId, AtividadeProjetoRequestDTO request) {
         validarDatas(request);
-        return toDTO(atividadeRepository.save(AtividadeProjeto.builder()
+        AtividadeProjeto salvo = atividadeRepository.save(AtividadeProjeto.builder()
                 .projeto(buscarProjeto(projetoId))
                 .titulo(request.titulo().trim())
                 .descricao(limpar(request.descricao()))
@@ -41,7 +43,9 @@ public class AtividadeProjetoService {
                 .dataInicio(request.dataInicio())
                 .dataFim(request.dataFim())
                 .status(request.status().trim().toUpperCase())
-                .build()));
+                .build());
+        auditoriaService.registrar("CREATE", "AtividadeProjeto", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -59,7 +63,9 @@ public class AtividadeProjetoService {
         atividade.setDataInicio(request.dataInicio());
         atividade.setDataFim(request.dataFim());
         atividade.setStatus(request.status().trim().toUpperCase());
-        return toDTO(atividadeRepository.save(atividade));
+        AtividadeProjeto salvo = atividadeRepository.save(atividade);
+        auditoriaService.registrar("UPDATE", "AtividadeProjeto", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -71,6 +77,7 @@ public class AtividadeProjetoService {
             throw new ResourceNotFoundException("Atividade não encontrada para o projeto informado");
         }
         atividadeRepository.delete(atividade);
+        auditoriaService.registrar("DELETE", "AtividadeProjeto", id, atividade, null, null);
     }
 
     private void validarDatas(AtividadeProjetoRequestDTO request) {

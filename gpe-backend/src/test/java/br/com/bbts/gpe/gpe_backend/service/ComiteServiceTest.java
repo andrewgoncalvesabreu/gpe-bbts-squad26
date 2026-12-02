@@ -28,6 +28,7 @@ class ComiteServiceTest {
     @Mock private ComiteReuniaoRepository reuniaoRepository;
     @Mock private ComitePendenciaRepository pendenciaRepository;
     @Mock private ParceriaRepository parceriaRepository;
+    @Mock private AuditoriaService auditoriaService;
     @InjectMocks private ComiteService comiteService;
 
     @Test

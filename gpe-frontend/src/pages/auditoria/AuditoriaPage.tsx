@@ -15,6 +15,7 @@ const operacoes = [
   'CREATE',
   'UPDATE',
   'DELETE',
+  'UPDATE_STATUS',
   'ADD_VERSION',
   'DOWNLOAD',
   'SUBMIT_FOR_SIGNATURE',
@@ -26,7 +27,12 @@ const operacoes = [
   'EXTEND_VALIDITY',
 ]
 
-const entidades = ['Documento', 'InstrumentoJuridico', 'Oportunidade', 'Parceiro']
+const entidades = [
+  'Documento', 'InstrumentoJuridico', 'Oportunidade', 'Parceiro',
+  'AtividadeProjeto', 'EvidenciaEntrega', 'Indicador', 'MedicaoIndicador', 'MetaIndicador',
+  'Comite', 'ComiteParticipante', 'ComiteReuniao', 'ComitePendencia',
+  'RiscoParceria', 'AcaoMitigacao', 'LancamentoFinanceiroParceria', 'OrcamentoParceria',
+]
 
 function snapshot(value?: string | null) {
   if (!value) return '—'
@@ -77,6 +83,22 @@ export default function AuditoriaPage() {
     void carregar()
   }
 
+  const filtrosAtuais = (): AuditoriaFiltros => ({
+    usuario: usuario.trim() || undefined,
+    operacao: operacao || undefined,
+    entidade: entidade || undefined,
+    inicio: inicio ? new Date(inicio).toISOString() : undefined,
+    fim: fim ? new Date(fim).toISOString() : undefined,
+  })
+
+  const exportar = async () => {
+    try {
+      await auditoriaService.exportarCsv(filtrosAtuais())
+    } catch (error) {
+      toast.error(parseApiError(error).message)
+    }
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <div>
@@ -92,7 +114,7 @@ export default function AuditoriaPage() {
           <div className="flex flex-col gap-1"><label className="text-xs text-zinc-500">A partir de</label><input className="rounded-md border border-zinc-300 px-3 py-2 text-sm" type="datetime-local" value={inicio} onChange={(event) => setInicio(event.target.value)} /></div>
           <div className="flex flex-col gap-1"><label className="text-xs text-zinc-500">Até</label><input className="rounded-md border border-zinc-300 px-3 py-2 text-sm" type="datetime-local" value={fim} onChange={(event) => setFim(event.target.value)} /></div>
         </div>
-        <div className="mt-4 flex justify-end gap-2"><Button type="button" label="Limpar" text onClick={limpar} /><Button type="submit" icon="pi pi-search" label="Consultar" loading={loading} /></div>
+        <div className="mt-4 flex justify-end gap-2"><Button type="button" label="Limpar" text onClick={limpar} /><Button type="button" icon="pi pi-download" label="Exportar CSV" outlined onClick={() => void exportar()} /><Button type="submit" icon="pi pi-search" label="Consultar" loading={loading} /></div>
       </form>
 
       <div className="rounded-xl border border-zinc-200 bg-white p-2">

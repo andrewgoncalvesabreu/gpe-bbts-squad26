@@ -11,6 +11,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,6 +52,33 @@ public class AuditoriaService {
             LocalDateTime inicio,
             LocalDateTime fim) {
         return auditoriaRepository.consultar(usuario, operacao, entidade, inicio, fim);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportarCsv(
+            String usuario,
+            String operacao,
+            String entidade,
+            LocalDateTime inicio,
+            LocalDateTime fim) {
+        StringBuilder csv = new StringBuilder("\uFEFFusuario;operacao;entidade;entidade_id;data_hora;conteudo_anterior;conteudo_novo;ip_origem\n");
+        consultar(usuario, operacao, entidade, inicio, fim).forEach(auditoria -> csv
+                .append(csv(auditoria.getUsuario())).append(';')
+                .append(csv(auditoria.getOperacao())).append(';')
+                .append(csv(auditoria.getEntidade())).append(';')
+                .append(csv(auditoria.getEntidadeId())).append(';')
+                .append(csv(auditoria.getDataHora())).append(';')
+                .append(csv(auditoria.getConteudoAnterior())).append(';')
+                .append(csv(auditoria.getConteudoNovo())).append(';')
+                .append(csv(auditoria.getIpOrigem())).append('\n'));
+        return csv.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private String csv(Object value) {
+        if (value == null) {
+            return "";
+        }
+        return "\"" + value.toString().replace("\"", "\"\"") + "\"";
     }
 
     private String usuarioAtual() {

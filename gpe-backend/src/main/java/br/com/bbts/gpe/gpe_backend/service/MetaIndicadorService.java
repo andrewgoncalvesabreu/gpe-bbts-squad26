@@ -16,10 +16,12 @@ import java.util.UUID;
 public class MetaIndicadorService {
     private final MetaIndicadorRepository metaRepository;
     private final IndicadorService indicadorService;
+    private final AuditoriaService auditoriaService;
 
-    public MetaIndicadorService(MetaIndicadorRepository metaRepository, IndicadorService indicadorService) {
+    public MetaIndicadorService(MetaIndicadorRepository metaRepository, IndicadorService indicadorService, AuditoriaService auditoriaService) {
         this.metaRepository = metaRepository;
         this.indicadorService = indicadorService;
+        this.auditoriaService = auditoriaService;
     }
 
     @Transactional(readOnly = true)
@@ -34,7 +36,9 @@ public class MetaIndicadorService {
         MetaIndicador meta = new MetaIndicador();
         meta.setIndicador(indicadorService.buscar(indicadorId));
         aplicar(meta, request);
-        return toDTO(metaRepository.save(meta));
+        MetaIndicador salvo = metaRepository.save(meta);
+        auditoriaService.registrar("CREATE", "MetaIndicador", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -46,7 +50,9 @@ public class MetaIndicadorService {
             throw new ResourceNotFoundException("Meta não encontrada para o indicador informado");
         }
         aplicar(meta, request);
-        return toDTO(metaRepository.save(meta));
+        MetaIndicador salvo = metaRepository.save(meta);
+        auditoriaService.registrar("UPDATE", "MetaIndicador", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -57,6 +63,7 @@ public class MetaIndicadorService {
             throw new ResourceNotFoundException("Meta não encontrada para o indicador informado");
         }
         metaRepository.delete(meta);
+        auditoriaService.registrar("DELETE", "MetaIndicador", metaId, meta, null, null);
     }
 
     private void validar(MetaIndicadorRequestDTO request) {

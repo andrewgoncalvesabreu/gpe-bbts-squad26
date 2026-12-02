@@ -23,13 +23,16 @@ public class IndicadorService {
     private final ParceriaRepository parceriaRepository;
     private final ProjetoRepository projetoRepository;
     private final MedicaoIndicadorRepository medicaoRepository;
+    private final AuditoriaService auditoriaService;
 
     public IndicadorService(IndicadorRepository indicadorRepository, ParceriaRepository parceriaRepository,
-                            ProjetoRepository projetoRepository, MedicaoIndicadorRepository medicaoRepository) {
+                            ProjetoRepository projetoRepository, MedicaoIndicadorRepository medicaoRepository,
+                            AuditoriaService auditoriaService) {
         this.indicadorRepository = indicadorRepository;
         this.parceriaRepository = parceriaRepository;
         this.projetoRepository = projetoRepository;
         this.medicaoRepository = medicaoRepository;
+        this.auditoriaService = auditoriaService;
     }
 
     @Transactional(readOnly = true)
@@ -50,7 +53,9 @@ public class IndicadorService {
         Indicador indicador = new Indicador();
         aplicar(indicador, request);
         indicador.setValorApurado(null);
-        return toDTO(indicadorRepository.save(indicador));
+        Indicador salvo = indicadorRepository.save(indicador);
+        auditoriaService.registrar("CREATE", "Indicador", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -59,12 +64,16 @@ public class IndicadorService {
         Indicador indicador = buscar(id);
         aplicar(indicador, request);
         recalcular(indicador);
-        return toDTO(indicadorRepository.save(indicador));
+        Indicador salvo = indicadorRepository.save(indicador);
+        auditoriaService.registrar("UPDATE", "Indicador", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
     public void excluir(UUID id) {
-        indicadorRepository.delete(buscar(id));
+        Indicador indicador = buscar(id);
+        indicadorRepository.delete(indicador);
+        auditoriaService.registrar("DELETE", "Indicador", id, indicador, null, null);
     }
 
     @Transactional(readOnly = true)

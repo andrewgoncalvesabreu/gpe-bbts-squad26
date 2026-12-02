@@ -19,13 +19,16 @@ public class EvidenciaEntregaService {
     private final EvidenciaEntregaRepository evidenciaRepository;
     private final PlanoEntregaRepository entregaRepository;
     private final ArquivoDocumentoStorageService storageService;
+    private final AuditoriaService auditoriaService;
 
     public EvidenciaEntregaService(EvidenciaEntregaRepository evidenciaRepository,
                                    PlanoEntregaRepository entregaRepository,
-                                   ArquivoDocumentoStorageService storageService) {
+                                   ArquivoDocumentoStorageService storageService,
+                                   AuditoriaService auditoriaService) {
         this.evidenciaRepository = evidenciaRepository;
         this.entregaRepository = entregaRepository;
         this.storageService = storageService;
+        this.auditoriaService = auditoriaService;
     }
 
     @Transactional(readOnly = true)
@@ -41,7 +44,7 @@ public class EvidenciaEntregaService {
         UUID id = UUID.randomUUID();
         ArquivoDocumentoStorageService.StoredFile armazenado = storageService.store(id, 1, arquivo);
         try {
-            return toDTO(evidenciaRepository.save(EvidenciaEntrega.builder()
+            EvidenciaEntrega salvo = evidenciaRepository.save(EvidenciaEntrega.builder()
                     .id(id)
                     .entrega(entrega)
                     .nomeOriginal(armazenado.originalName())
@@ -49,7 +52,9 @@ public class EvidenciaEntregaService {
                     .tipoConteudo(armazenado.contentType())
                     .tamanhoBytes(armazenado.size())
                     .hashSha256(armazenado.sha256())
-                    .build()));
+                    .build());
+            auditoriaService.registrar("CREATE", "EvidenciaEntrega", salvo.getId(), null, salvo, null);
+            return toDTO(salvo);
         } catch (RuntimeException exception) {
             storageService.delete(armazenado.path());
             throw exception;
@@ -59,6 +64,7 @@ public class EvidenciaEntregaService {
     @Transactional(readOnly = true)
     public Download buscarArquivo(UUID id) {
         EvidenciaEntrega evidencia = buscarEvidencia(id);
+        auditoriaService.registrar("DOWNLOAD", "EvidenciaEntrega", id, null, evidencia, null);
         return new Download(storageService.load(evidencia.getCaminhoArmazenado()), evidencia.getNomeOriginal(),
                 evidencia.getTipoConteudo());
     }
@@ -68,6 +74,7 @@ public class EvidenciaEntregaService {
         EvidenciaEntrega evidencia = buscarEvidencia(id);
         evidenciaRepository.delete(evidencia);
         storageService.delete(evidencia.getCaminhoArmazenado());
+        auditoriaService.registrar("DELETE", "EvidenciaEntrega", id, evidencia, null, null);
     }
 
     private PlanoEntrega buscarEntrega(UUID id) {

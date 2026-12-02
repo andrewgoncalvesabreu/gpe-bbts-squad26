@@ -26,6 +26,7 @@ class IndicadorServiceTest {
     @Mock private ParceriaRepository parceriaRepository;
     @Mock private ProjetoRepository projetoRepository;
     @Mock private MedicaoIndicadorRepository medicaoRepository;
+    @Mock private AuditoriaService auditoriaService;
     @InjectMocks private IndicadorService indicadorService;
 
     @Test

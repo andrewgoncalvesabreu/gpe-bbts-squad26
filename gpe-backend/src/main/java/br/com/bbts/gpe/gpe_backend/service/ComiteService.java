@@ -20,18 +20,21 @@ public class ComiteService {
     private final ComiteReuniaoRepository reuniaoRepository;
     private final ComitePendenciaRepository pendenciaRepository;
     private final ParceriaRepository parceriaRepository;
+    private final AuditoriaService auditoriaService;
 
     public ComiteService(
             ComiteRepository comiteRepository,
             ComiteParticipanteRepository participanteRepository,
             ComiteReuniaoRepository reuniaoRepository,
             ComitePendenciaRepository pendenciaRepository,
-            ParceriaRepository parceriaRepository) {
+            ParceriaRepository parceriaRepository,
+            AuditoriaService auditoriaService) {
         this.comiteRepository = comiteRepository;
         this.participanteRepository = participanteRepository;
         this.reuniaoRepository = reuniaoRepository;
         this.pendenciaRepository = pendenciaRepository;
         this.parceriaRepository = parceriaRepository;
+        this.auditoriaService = auditoriaService;
     }
 
     @Transactional(readOnly = true)
@@ -57,7 +60,9 @@ public class ComiteService {
                 .descricao(request.descricao().trim())
                 .status("ATIVO")
                 .build();
-        return toDTO(comiteRepository.save(comite));
+        Comite salvo = comiteRepository.save(comite);
+        auditoriaService.registrar("CREATE", "Comite", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -66,7 +71,9 @@ public class ComiteService {
         comite.setParceria(buscarParceria(request.parceriaId()));
         comite.setNome(request.nome().trim());
         comite.setDescricao(request.descricao().trim());
-        return toDTO(comiteRepository.save(comite));
+        Comite salvo = comiteRepository.save(comite);
+        auditoriaService.registrar("UPDATE", "Comite", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -76,6 +83,7 @@ public class ComiteService {
             throw new BusinessException("Não é possível excluir um comitê com participantes ou reuniões cadastrados");
         }
         comiteRepository.delete(comite);
+        auditoriaService.registrar("DELETE", "Comite", id, comite, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -93,7 +101,9 @@ public class ComiteService {
                 .cargo(request.cargo().trim())
                 .email(normalizarOpcional(request.email()))
                 .build();
-        return toDTO(participanteRepository.save(participante));
+        ComiteParticipante salvo = participanteRepository.save(participante);
+        auditoriaService.registrar("CREATE", "ComiteParticipante", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -103,7 +113,9 @@ public class ComiteService {
         participante.setNome(request.nome().trim());
         participante.setCargo(request.cargo().trim());
         participante.setEmail(normalizarOpcional(request.email()));
-        return toDTO(participanteRepository.save(participante));
+        ComiteParticipante salvo = participanteRepository.save(participante);
+        auditoriaService.registrar("UPDATE", "ComiteParticipante", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -113,6 +125,7 @@ public class ComiteService {
             throw new BusinessException("Não é possível excluir um participante vinculado a reuniões");
         }
         participanteRepository.delete(participante);
+        auditoriaService.registrar("DELETE", "ComiteParticipante", participanteId, participante, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -138,7 +151,9 @@ public class ComiteService {
                 .ata(request.ata().trim())
                 .deliberacoes(request.deliberacoes().trim())
                 .build();
-        return toDTO(reuniaoRepository.save(reuniao));
+        ComiteReuniao salvo = reuniaoRepository.save(reuniao);
+        auditoriaService.registrar("CREATE", "ComiteReuniao", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -150,7 +165,9 @@ public class ComiteService {
         reuniao.setPauta(request.pauta().trim());
         reuniao.setAta(request.ata().trim());
         reuniao.setDeliberacoes(request.deliberacoes().trim());
-        return toDTO(reuniaoRepository.save(reuniao));
+        ComiteReuniao salvo = reuniaoRepository.save(reuniao);
+        auditoriaService.registrar("UPDATE", "ComiteReuniao", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -160,6 +177,7 @@ public class ComiteService {
             throw new BusinessException("Não é possível excluir uma reunião com pendências cadastradas");
         }
         reuniaoRepository.delete(reuniao);
+        auditoriaService.registrar("DELETE", "ComiteReuniao", reuniaoId, reuniao, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -191,7 +209,9 @@ public class ComiteService {
                 .prazo(request.prazo())
                 .status(request.status())
                 .build();
-        return toDTO(pendenciaRepository.save(pendencia));
+        ComitePendencia salvo = pendenciaRepository.save(pendencia);
+        auditoriaService.registrar("CREATE", "ComitePendencia", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -202,7 +222,9 @@ public class ComiteService {
         pendencia.setResponsavel(request.responsavel().trim());
         pendencia.setPrazo(request.prazo());
         pendencia.setStatus(request.status());
-        return toDTO(pendenciaRepository.save(pendencia));
+        ComitePendencia salvo = pendenciaRepository.save(pendencia);
+        auditoriaService.registrar("UPDATE", "ComitePendencia", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
@@ -210,12 +232,16 @@ public class ComiteService {
         ComitePendencia pendencia = buscarPendencia(id);
         validarStatus(request.status());
         pendencia.setStatus(request.status());
-        return toDTO(pendenciaRepository.save(pendencia));
+        ComitePendencia salvo = pendenciaRepository.save(pendencia);
+        auditoriaService.registrar("UPDATE_STATUS", "ComitePendencia", salvo.getId(), null, salvo, null);
+        return toDTO(salvo);
     }
 
     @Transactional
     public void excluirPendencia(UUID id) {
-        pendenciaRepository.delete(buscarPendencia(id));
+        ComitePendencia pendencia = buscarPendencia(id);
+        pendenciaRepository.delete(pendencia);
+        auditoriaService.registrar("DELETE", "ComitePendencia", id, pendencia, null, null);
     }
 
     private Comite buscarComite(UUID id) {

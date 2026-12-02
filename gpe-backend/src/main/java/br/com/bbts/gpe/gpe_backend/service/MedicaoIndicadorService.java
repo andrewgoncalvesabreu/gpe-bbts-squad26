@@ -16,10 +16,12 @@ import java.util.UUID;
 public class MedicaoIndicadorService {
     private final MedicaoIndicadorRepository medicaoRepository;
     private final IndicadorService indicadorService;
+    private final AuditoriaService auditoriaService;
 
-    public MedicaoIndicadorService(MedicaoIndicadorRepository medicaoRepository, IndicadorService indicadorService) {
+    public MedicaoIndicadorService(MedicaoIndicadorRepository medicaoRepository, IndicadorService indicadorService, AuditoriaService auditoriaService) {
         this.medicaoRepository = medicaoRepository;
         this.indicadorService = indicadorService;
+        this.auditoriaService = auditoriaService;
     }
 
     @Transactional(readOnly = true)
@@ -36,6 +38,7 @@ public class MedicaoIndicadorService {
         aplicar(medicao, request);
         MedicaoIndicador salvo = medicaoRepository.save(medicao);
         indicadorService.recalcular(indicador);
+        auditoriaService.registrar("CREATE", "MedicaoIndicador", salvo.getId(), null, salvo, null);
         return toDTO(salvo);
     }
 
@@ -47,6 +50,7 @@ public class MedicaoIndicadorService {
         aplicar(medicao, request);
         MedicaoIndicador salvo = medicaoRepository.save(medicao);
         indicadorService.recalcular(indicador);
+        auditoriaService.registrar("UPDATE", "MedicaoIndicador", salvo.getId(), null, salvo, null);
         return toDTO(salvo);
     }
 
@@ -57,6 +61,7 @@ public class MedicaoIndicadorService {
         validarProprietario(indicadorId, medicao);
         medicaoRepository.delete(medicao);
         indicadorService.recalcular(indicador);
+        auditoriaService.registrar("DELETE", "MedicaoIndicador", medicaoId, medicao, null, null);
     }
 
     private void aplicar(MedicaoIndicador medicao, MedicaoIndicadorRequestDTO request) {

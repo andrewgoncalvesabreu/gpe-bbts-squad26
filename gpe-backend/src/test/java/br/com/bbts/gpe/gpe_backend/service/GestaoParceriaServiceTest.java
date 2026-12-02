@@ -30,6 +30,7 @@ class GestaoParceriaServiceTest {
     @Mock private AcaoMitigacaoRepository acaoRepository;
     @Mock private OrcamentoParceriaRepository orcamentoRepository;
     @Mock private LancamentoFinanceiroParceriaRepository lancamentoRepository;
+    @Mock private AuditoriaService auditoriaService;
     @InjectMocks private GestaoParceriaService service;
 
     @Test
